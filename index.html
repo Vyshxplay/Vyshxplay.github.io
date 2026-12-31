@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vyshxplay — Play Free Online HTML5 Games</title>
+  <meta name="description" content="Play free studio-quality HTML5 and 3D browser games instantly on Vyshxplay. No downloads, no accounts, works on mobile and PC." />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root { --accent: #7c3aed; --accent-glow: rgba(124,58,237,0.38); --surface: #0b0b12; --surface-2: #14141f; --border: rgba(167,139,250,0.16); }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #000; color: #f8fafc; font-family: 'Inter', system-ui, sans-serif; overflow-x: hidden; }
+    .surface { background: var(--surface); border: 1px solid var(--border); }
+    .surface-2 { background: var(--surface-2); border: 1px solid var(--border); }
+    .bg-accent { background-color: var(--accent); }
+    .card-hover { transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+    .card-hover:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 14px 28px -10px var(--accent-glow); }
+    .ad-slot { background: linear-gradient(135deg, #0b0b14, #11111d); border: 1px dashed rgba(148,163,184,0.28); }
+    .scrollbar-hide::-webkit-scrollbar { display: none; }
+    .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    .shimmer { background: linear-gradient(90deg, #10101a 25%, #1a1a2a 50%, #10101a 75%); background-size: 200% 100%; animation: sh 1.2s infinite; }
+    @keyframes sh { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-black/95 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button id="homeBtn" class="flex items-center gap-2.5 shrink-0 text-left">
+        <div class="w-9 h-9 rounded-xl bg-accent flex items-center justify-center" style="box-shadow:0 0 18px var(--accent-glow)">
+          <i data-lucide="gamepad-2" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="leading-tight">
+          <div class="font-black text-base tracking-tight text-white">Vyshxplay</div>
+          <div class="text-[10px] font-medium text-slate-400">Free Instant Arcade</div>
+        </div>
+      </button>
+
+      <div class="flex-1 max-w-md hidden sm:flex items-center relative">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none"></i>
+        <input id="searchBox" type="text" placeholder="Search free games, racing, action, puzzle..." class="w-full h-9 pl-10 pr-4 rounded-xl surface-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-violet-500" />
+      </div>
+
+      <button id="randomPlayBtn" class="h-9 px-3.5 rounded-xl bg-accent hover:bg-violet-700 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
+        <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>Surprise Me
+      </button>
+    </div>
+  </header>
+
+  <main id="appMain" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6"></main>
+
+  <footer class="border-t border-slate-800/80 mt-10 py-6 bg-black">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+      <div><strong class="text-white">Vyshxplay</strong> — Play free HTML5 &amp; 3D browser games instantly. No accounts or downloads.</div>
+      <div class="text-slate-500">Sponsor &amp; Ad Inquiries: advertise@vyshxplay.com</div>
+    </div>
+  </footer>
+
+  <div id="toast" class="hidden fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-[#141422] border border-violet-500/50 text-xs font-semibold text-white shadow-2xl"></div>
+
+  <script>
+    const FEED_BASE = 'https://gamemonetize.com/feed.php?format=0&num=50&page=';
+
+    let games = [];
+    let currentPage = 0;
+    let loading = false;
+    let loadError = '';
+    let view = 'home';
+    let activeId = null;
+    let category = 'All';
+    let query = '';
+    let hasMore = true;
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function safeHttps(u) {
+      const s = String(u || '').trim();
+      try {
+        const parsed = new URL(s);
+        return parsed.protocol === 'https:' ? parsed.href : '';
+      } catch (e) { return ''; }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    async function loadGames(page = 1) {
+      if (loading) return;
+      loading = true;
+      loadError = '';
+      render();
+      try {
+        const res = await fetch(FEED_BASE + page);
+        if (!res.ok) throw new Error('Feed returned HTTP ' + res.status);
+        const data = await res.json();
+        if (!Array.isArray(data) || data.length === 0) {
+          hasMore = false;
+        } else {
+          const seen = new Set(games.map(g => g.id));
+          const normalized = data.map(item => ({
+            id: String(item.id || item.url || Math.random()),
+            title: String(item.title || 'Untitled Game'),
+            category: String(item.category || 'Arcade').trim() || 'Arcade',
+            description: String(item.description || ''),
+            instructions: String(item.instructions || 'Use mouse, keyboard, or touch controls to play.'),
+            tags: String(item.tags || ''),
+            url: safeHttps(item.url),
+            thumb: safeHttps(item.thumb)
+          })).filter(g => g.url && g.thumb && !seen.has(g.id));
+          games = page === 1 ? normalized : games.concat(normalized);
+          currentPage = page;
+          if (data.length < 50) hasMore = false;
+        }
+      } catch (err) {
+        loadError = err.message || 'Could not load game feed.';
+      } finally {
+        loading = false;
+        render();
+      }
+    }
+
+    function getCategories() {
+      const cats = new Set(['All']);
+      games.forEach(g => cats.add(g.category));
+      return Array.from(cats).slice(0, 12);
+    }
+
+    function filteredGames() {
+      const q = query.trim().toLowerCase();
+      return games.filter(g => {
+        const okCat = category === 'All' || g.category === category;
+        const okQ = !q || g.title.toLowerCase().includes(q) || g.category.toLowerCase().includes(q) || g.tags.toLowerCase().includes(q);
+        return okCat && okQ;
+      });
+    }
+
+    function goHome() {
+      view = 'home';
+      activeId = null;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function playGame(id) {
+      activeId = id;
+      view = 'player';
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function skeletonGrid() {
+      return `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        ${Array.from({ length: 15 }).map(() => `
+          <div class="rounded-2xl surface overflow-hidden">
+            <div class="aspect-[4/3] shimmer"></div>
+            <div class="p-3 space-y-2"><div class="h-3.5 rounded shimmer w-3/4"></div><div class="h-2.5 rounded shimmer w-1/2"></div></div>
+          </div>
+        `).join('')}
+      </div>`;
+    }
+
+    function renderHome() {
+      const list = filteredGames();
+      const cats = getCategories();
+
+      let contentHtml = '';
+      if (loading && games.length === 0) {
+        contentHtml = skeletonGrid();
+      } else if (loadError && games.length === 0) {
+        contentHtml = `
+          <div class="rounded-2xl surface p-10 text-center space-y-3">
+            <h2 class="text-lg font-extrabold text-white">Couldn't load the live GameMonetize feed right now</h2>
+            <p class="text-xs text-slate-400 max-w-md mx-auto">${esc(loadError)} — Try opening your live site <strong>https://vyshxplay.github.io/</strong> or disabling ad-blockers for this page.</p>
+            <button id="retryFeedBtn" class="px-5 py-2.5 rounded-xl bg-accent text-white text-xs font-bold">Retry Feed</button>
+          </div>`;
+      } else {
+        contentHtml = `
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            ${list.length ? list.map(g => `
+              <article data-play="${esc(g.id)}" class="rounded-2xl surface overflow-hidden card-hover cursor-pointer flex flex-col">
+                <div class="relative aspect-[4/3] bg-slate-900 overflow-hidden">
+                  <img src="${esc(g.thumb)}" alt="${esc(g.title)}" loading="lazy" class="w-full h-full object-cover" />
+                  <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-500/25 text-emerald-100 border border-emerald-400/30 backdrop-blur-sm">FREE</span>
+                </div>
+                <div class="p-3 flex-1 flex flex-col justify-between gap-1">
+                  <h2 class="text-xs sm:text-sm font-bold text-white truncate">${esc(g.title)}</h2>
+                  <p class="text-[11px] text-slate-400 truncate">${esc(g.category)}</p>
+                </div>
+              </article>
+            `).join('') : `<div class="col-span-full surface rounded-2xl p-10 text-center text-slate-400 text-sm">No games match your search.</div>`}
+          </div>
+          ${hasMore && list.length > 0 ? `
+            <div class="text-center pt-4">
+              <button id="loadMoreBtn" class="px-6 py-3 rounded-xl bg-accent hover:bg-violet-700 text-white text-xs font-extrabold transition" ${loading ? 'disabled' : ''}>
+                ${loading ? 'Loading more games...' : 'Load 50 More Games'}
+              </button>
+            </div>` : ''}
+        `;
+      }
+
+      return `
+        <div class="space-y-6">
+          <!-- TOP LEADERBOARD AD SLOT -->
+          <div class="ad-slot rounded-2xl px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+            <div>
+              <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold tracking-wider">ADVERTISEMENT</span>
+              <p class="text-xs text-slate-300 mt-1">Top Banner Slot (728×90) — Ready for Google AdSense or direct brand sponsors.</p>
+            </div>
+            <span class="text-[11px] font-semibold text-violet-400 shrink-0">Sponsor This Slot</span>
+          </div>
+
+          <!-- MOBILE SEARCH -->
+          <div class="sm:hidden relative flex items-center">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none"></i>
+            <input id="searchBoxM" type="text" value="${esc(query)}" placeholder="Search free games..." class="w-full h-10 pl-10 pr-4 rounded-xl surface-2 text-sm text-white placeholder-slate-400 focus:outline-none" />
+          </div>
+
+          <!-- TITLE & LIVE CATEGORIES -->
+          <div class="flex flex-col gap-3">
+            <div class="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Free Online Games</h1>
+                <p class="text-xs text-slate-400 mt-0.5">${games.length ? `${games.length} real HTML5 games loaded — instant play, zero downloads, zero accounts.` : 'Loading live catalog from GameMonetize...'}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-1">
+              ${cats.map(c => `<button data-cat="${esc(c)}" class="px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition ${category === c ? 'bg-accent text-white' : 'surface-2 text-slate-300 hover:text-white'}">${esc(c)}</button>`).join('')}
+            </div>
+          </div>
+
+          ${contentHtml}
+
+          <!-- IN-FEED PROMO BANNER -->
+          <div class="ad-slot rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="space-y-1 text-center sm:text-left">
+              <span class="px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/30 text-[10px] font-bold">PROMOTION SLOT</span>
+              <h3 class="text-base font-extrabold text-white">Promote your brand, app, or game on Vyshxplay</h3>
+              <p class="text-xs text-slate-400">High-visibility homepage &amp; in-game sidebar placements built for clicks.</p>
+            </div>
+            <button id="promoCopyBtn" class="px-4 py-2.5 rounded-xl bg-accent hover:bg-violet-700 text-white text-xs font-bold shrink-0">Copy Sponsor Email</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPlayer() {
+      const g = games.find(x => x.id === activeId) || games[0];
+      if (!g) return renderHome();
+      const related = games.filter(x => x.id !== g.id).slice(0, 6);
+
+      return `
+        <div class="space-y-5">
+          <div class="flex items-center justify-between">
+            <button id="backHomeBtn" class="text-sm font-semibold text-slate-300 hover:text-white flex items-center gap-1.5">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>All Games
+            </button>
+            <span class="text-xs text-emerald-400 font-semibold">● Powered by GameMonetize</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-4 gap-5">
+            <div class="lg:col-span-3 space-y-4">
+              <div id="stageBox" class="w-full aspect-[16/10] sm:aspect-[16/9] min-h-[400px] rounded-2xl overflow-hidden surface bg-black">
+                <iframe id="gameFrame" src="${esc(g.url)}" allow="fullscreen; autoplay" allowfullscreen scrolling="no" class="w-full h-full border-0 bg-black"></iframe>
+              </div>
+
+              <div class="rounded-2xl surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h1 class="text-xl font-black text-white">${esc(g.title)}</h1>
+                  <p class="text-xs text-slate-400">${esc(g.category)}${g.tags ? ' · ' + esc(g.tags.split(',').slice(0,3).join(', ')) : ''}</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button id="restartBtn" class="px-3 py-2 rounded-xl surface-2 text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>Reload
+                  </button>
+                  <button id="fsBtn" class="px-3 py-2 rounded-xl bg-accent text-xs font-bold text-white flex items-center gap-1.5">
+                    <i data-lucide="maximize" class="w-3.5 h-3.5"></i>Fullscreen
+                  </button>
+                </div>
+              </div>
+
+              <div class="rounded-2xl surface p-4 space-y-2 text-sm text-slate-300">
+                ${g.description ? `<p>${esc(g.description)}</p>` : ''}
+                <p class="text-xs text-slate-400"><strong class="text-slate-200">How to play:</strong> ${esc(g.instructions)}</p>
+              </div>
+
+              <div class="ad-slot rounded-2xl p-4 text-center">
+                <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold">ADVERTISEMENT</span>
+                <p class="text-xs text-slate-400 mt-1.5">Below-Player Banner Slot (728×90) — Ready for AdSense snippet.</p>
+              </div>
+            </div>
+
+            <aside class="space-y-4">
+              <div class="ad-slot rounded-2xl p-5 min-h-[250px] flex flex-col items-center justify-center text-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold">AD SLOT • 300×250</span>
+                <p class="text-xs text-slate-300">Sidebar Display Ad / Direct Sponsor</p>
+              </div>
+              <div class="rounded-2xl surface p-4 space-y-2.5">
+                <h3 class="font-extrabold text-sm text-white">Play Next</h3>
+                ${related.map(r => `
+                  <button data-play="${esc(r.id)}" class="w-full flex items-center gap-3 p-1.5 rounded-xl hover:bg-slate-800/70 text-left transition">
+                    <img src="${esc(r.thumb)}" alt="" loading="lazy" class="w-16 h-12 rounded-lg object-cover shrink-0 bg-slate-900" />
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold text-white truncate">${esc(r.title)}</div>
+                      <div class="text-[11px] text-slate-400 truncate">${esc(r.category)}</div>
+                    </div>
+                  </button>
+                `).join('')}
+              </div>
+            </aside>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const main = document.getElementById('appMain');
+      main.innerHTML = view === 'player' ? renderPlayer() : renderHome();
+
+      document.querySelectorAll('[data-play]').forEach(el => el.onclick = () => playGame(el.dataset.play));
+      document.querySelectorAll('[data-cat]').forEach(el => el.onclick = () => { category = el.dataset.cat; render(); });
+
+      const retry = document.getElementById('retryFeedBtn');
+      if (retry) retry.onclick = () => loadGames(1);
+      const more = document.getElementById('loadMoreBtn');
+      if (more) more.onclick = () => loadGames(currentPage + 1);
+      const sm = document.getElementById('searchBoxM');
+      if (sm) sm.oninput = e => { query = e.target.value; render(); };
+      const pc = document.getElementById('promoCopyBtn');
+      if (pc) pc.onclick = () => {
+        const em = 'advertise@vyshxplay.com';
+        if (navigator.clipboard) navigator.clipboard.writeText(em).catch(() => {});
+        showToast('Copied: ' + em);
+      };
+
+      if (view === 'player') {
+        const frame = document.getElementById('gameFrame');
+        document.getElementById('backHomeBtn').onclick = goHome;
+        document.getElementById('restartBtn').onclick = () => { frame.src = frame.src; showToast('Game reloaded!'); };
+        document.getElementById('fsBtn').onclick = () => {
+          const box = document.getElementById('stageBox');
+          if (box.requestFullscreen) box.requestFullscreen().catch(() => showToast('Fullscreen blocked by browser'));
+        };
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.getElementById('homeBtn').onclick = goHome;
+    document.getElementById('searchBox').oninput = e => { query = e.target.value; if (view !== 'home') view = 'home'; render(); };
+    document.getElementById('randomPlayBtn').onclick = () => {
+      if (!games.length) { showToast('Games are still loading...'); return; }
+      const pick = games[Math.floor(Math.random() * games.length)];
+      playGame(pick.id);
+    };
+
+    window.addEventListener('DOMContentLoaded', () => { render(); loadGames(1); });
+  </script>
+</body>
+</html>

@@ -576,4 +576,37 @@
     render();
     loadPages(1, 2);
   });
+
+const STORAGE_TERMS = 'vyshxplay_terms_accepted_v1';
+
+  function showTermsBar() {
+    try {
+      if (localStorage.getItem(STORAGE_TERMS) === 'yes') return;
+    } catch (e) {}
+    if (document.getElementById('consentBar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'consentBar';
+    bar.className = 'consent-bar';
+    bar.setAttribute('role', 'dialog');
+    bar.setAttribute('aria-label', 'Terms and Privacy Notice');
+    bar.innerHTML = `<p class="consent-text">By playing on <strong>Vyshxplay</strong>, you agree to our <a href="terms.html">Terms &amp; User Agreement</a> and <a href="privacy.html">Privacy Policy</a> (third-party games and ads may use cookies).</p>
+      <div class="consent-actions">
+        <a href="terms.html" class="btn btn-ghost">Read Terms</a>
+        <button type="button" id="acceptTermsBtn" class="btn btn-primary">I Agree</button>
+      </div>`;
+    document.body.appendChild(bar);
+
+    const acceptBtn = document.getElementById('acceptTermsBtn');
+    if (acceptBtn) {
+      acceptBtn.addEventListener('click', () => {
+        try { localStorage.setItem(STORAGE_TERMS, 'yes'); } catch (e) {}
+        bar.remove();
+        showToast('Thanks! Enjoy playing.');
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', showTermsBar);
+
 })();

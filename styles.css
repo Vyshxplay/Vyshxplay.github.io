@@ -387,3 +387,40 @@ h3 { margin: 0; font-size: 14px; font-weight: 700; }
 .status-ok { color: var(--ok); font-size: 12px; font-weight: 700; }
 .text-center { text-align: center; }
 .mt-12 { margin-top: 12px; }
+
+/* Terms & Privacy Notice Bar */
+.consent-bar {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: rgba(14, 14, 24, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(167, 139, 250, 0.45);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.consent-text {
+  flex: 1 1 260px;
+  font-size: 12.5px;
+  color: #e2e8f0;
+  line-height: 1.45;
+  margin: 0;
+}
+.consent-text a {
+  color: #c4b5fd;
+  text-decoration: underline;
+  font-weight: 700;
+}
+.consent-text a:hover { color: #fff; }
+.consent-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }

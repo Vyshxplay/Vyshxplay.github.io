@@ -1,17 +1,19 @@
 (() => {
   'use strict';
 
-  // Live-domain clickjacking guard (still lets local/preview viewers work)
-  if (location.hostname === 'vyshxplay.github.io' && window.top !== window.self) {
-    try { window.top.location.replace(window.location.href); }
-    catch (e) { document.documentElement.style.display = 'none'; return; }
-  }
+  // Anti-clickjacking frame-busting guard for production host
+  try {
+    if (window.top !== window.self && location.hostname === 'vyshxplay.github.io') {
+      window.top.location.replace(location.href);
+    }
+  } catch (e) {}
 
   const FEED_BASE = 'https://gamemonetize.com/feed.php?format=0&num=50&page=';
   // Add any broken/spammy game IDs here to hide them instantly across the entire site:
   const BLOCKED_IDS = new Set([]);
   const STORAGE_RECENT = 'vyshxplay_recent_v1';
-  const STORAGE_FAVS = 'vyshxplay_favs_v1';
+  const STORAGE_FAVS_ITEMS = 'vyshxplay_favs_v2';
+  const STORAGE_FAVS_LEGACY = 'vyshxplay_favs_v1';
 
   const body = document.body;
   const pageTitle = body.dataset.title || 'Free Online Games';
@@ -32,35 +34,67 @@
     { href: 'shooting.html', label: 'Shooting', key: 'Shooting' }
   ];
 
+  const CATEGORY_KEYWORDS = {
+    Action: ['action', 'fight', 'battle', 'hero', 'ninja', 'adventure', 'platform', 'run', 'stickman', 'war'],
+    Racing: ['racing', 'race', 'car', 'drift', 'drive', 'driving', 'bike', 'moto', 'truck', 'speed', 'track', 'parking'],
+    Puzzle: ['puzzle', 'match', 'merge', 'brain', 'logic', 'sudoku', 'word', 'block', 'tile', 'sort', 'tetris', 'mahjong'],
+    Arcade: ['arcade', 'hypercasual', 'casual', 'clicker', 'io', 'endless', 'jump', 'ball', 'snake', 'classic', 'retro'],
+    Shooting: ['shoot', 'shooter', 'gun', 'sniper', 'zombie', 'fps', 'tank', 'archery', 'arrow', 'blast', 'space', 'cannon']
+  };
+
   let games = [];
   let currentPage = 0;
   let loading = false;
-  let loadError = '';
   let hasMore = true;
+  let loadError = '';
   let query = '';
+  let viewFavsOnly = false;
   let activeId = null;
 
-  const esc = (s) => String(s ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  function esc(v) {
+    return String(v || '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
 
-  const safeHttps = (u) => {
+  function safeHttps(raw) {
     try {
-      const p = new URL(String(u || '').trim());
-      if (p.protocol !== 'https:' || p.username || p.password) return '';
-      if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.)/i.test(p.hostname)) return '';
-      return p.href;
+      const u = new URL(String(raw || '').trim());
+      if (u.protocol !== 'https:' || u.username || u.password) return '';
+      const h = u.hostname.toLowerCase();
+      if (h === 'localhost' || h.endsWith('.local') || /^(\d+\.){3}\d+$/.test(h)) return '';
+      return u.toString();
     } catch (e) { return ''; }
-  };
+  }
+
+  function normalizeItem(it) {
+    const id = String(it && it.id ? it.id : '').trim();
+    if (!id || BLOCKED_IDS.has(id)) return null;
+    const title = String(it.title || '').trim();
+    const url = safeHttps(it.url);
+    const thumb = safeHttps(it.thumb);
+    if (!title || !url || !thumb) return null;
+    const category = String(it.category || 'Arcade').trim();
+    const tags = String(it.tags || '').trim();
+    const description = String(it.description || '').trim();
+    const instructions = String(it.instructions || '').trim();
+    return { id, title, url, thumb, category, tags, description, instructions };
+  }
+
+  function matchesCategory(g, cat, kws) {
+    if (!cat) return true;
+    const hay = `${g.category} ${g.title} ${g.tags}`.toLowerCase();
+    return g.category.toLowerCase() === cat.toLowerCase() || kws.some(k => hay.includes(k));
+  }
+
+  function matchesFilter(g) {
+    return isHome || matchesCategory(g, targetCat, keywords);
+  }
 
   function readStore(key) {
     try {
-      const raw = localStorage.getItem(key);
-      const val = raw ? JSON.parse(raw) : [];
-      return Array.isArray(val) ? val : [];
+      const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
     } catch (e) { return []; }
   }
 
@@ -68,21 +102,58 @@
     try { localStorage.setItem(key, JSON.stringify(arr)); } catch (e) {}
   }
 
-  function getFavs() { return new Set(readStore(STORAGE_FAVS).map(String)); }
+  function getFavItems() {
+    const stored = readStore(STORAGE_FAVS_ITEMS).filter(g => g && g.id && safeHttps(g.url) && safeHttps(g.thumb));
+    if (stored.length) return stored;
+    const legacyIds = new Set(readStore(STORAGE_FAVS_LEGACY).map(String));
+    if (!legacyIds.size) return [];
+    const migrated = games.filter(g => legacyIds.has(g.id));
+    if (migrated.length) writeStore(STORAGE_FAVS_ITEMS, migrated.slice(0, 60));
+    return migrated;
+  }
+
+  function getFavIdSet() {
+    const set = new Set(getFavItems().map(g => String(g.id)));
+    readStore(STORAGE_FAVS_LEGACY).forEach(id => set.add(String(id)));
+    return set;
+  }
 
   function toggleFav(id) {
-    const favs = getFavs();
     const key = String(id);
-    if (favs.has(key)) { favs.delete(key); showToast('Removed from Favorites'); }
-    else { favs.add(key); showToast('Saved to Favorites'); }
-    writeStore(STORAGE_FAVS, Array.from(favs).slice(0, 60));
+    const items = getFavItems().filter(g => String(g.id) !== key);
+    const legacy = new Set(readStore(STORAGE_FAVS_LEGACY).map(String));
+    const existed = getFavIdSet().has(key);
+
+    if (existed) {
+      legacy.delete(key);
+      writeStore(STORAGE_FAVS_ITEMS, items);
+      writeStore(STORAGE_FAVS_LEGACY, Array.from(legacy));
+      showToast('Removed from Favorites');
+    } else {
+      const g = findGameById(key);
+      if (g) {
+        items.unshift({
+          id: g.id, title: g.title, category: g.category,
+          thumb: g.thumb, url: g.url, tags: g.tags || '',
+          description: g.description || '', instructions: g.instructions || ''
+        });
+      }
+      legacy.add(key);
+      writeStore(STORAGE_FAVS_ITEMS, items.slice(0, 60));
+      writeStore(STORAGE_FAVS_LEGACY, Array.from(legacy).slice(0, 60));
+      showToast('Saved to Favorites ♥');
+    }
     render();
   }
 
   function recordRecent(game) {
     const list = readStore(STORAGE_RECENT).filter(g => g && String(g.id) !== String(game.id));
-    list.unshift({ id: game.id, title: game.title, category: game.category, thumb: game.thumb, url: game.url });
-    writeStore(STORAGE_RECENT, list.slice(0, 8));
+    list.unshift({
+      id: game.id, title: game.title, category: game.category,
+      thumb: game.thumb, url: game.url, tags: game.tags || '',
+      description: game.description || '', instructions: game.instructions || ''
+    });
+    writeStore(STORAGE_RECENT, list.slice(0, 10));
   }
 
   function showToast(msg) {
@@ -90,26 +161,29 @@
     if (!el) return;
     el.textContent = msg;
     el.classList.remove('hidden');
-    clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
   }
 
-  function matchesCategory(g) {
-    if (isHome) return true;
-    const hay = (g.category + ' ' + g.title + ' ' + g.tags).toLowerCase();
-    if (g.category.toLowerCase() === targetCat.toLowerCase()) return true;
-    return keywords.some(k => hay.includes(k));
+  async function fetchOnePage(pageNum) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const res = await fetch(`${FEED_BASE}${pageNum}`, {
+        method: 'GET',
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        signal: ctrl.signal
+      });
+      if (!res.ok) throw new Error(`Feed HTTP ${res.status}`);
+      const data = await res.json();
+      return Array.isArray(data) ? data : [];
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
-  async function fetchOnePage(page) {
-    const res = await fetch(FEED_BASE + page, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' });
-    if (!res.ok) throw new Error('Feed returned HTTP ' + res.status);
-    const data = await res.json();
-    if (!Array.isArray(data)) return [];
-    return data;
-  }
-
-  async function loadPages(startPage = 1, count = isHome ? 1 : 2) {
+  async function loadPages(startPage = 1, count = isHome ? 2 : 2) {
     if (loading) return;
     loading = true;
     loadError = '';
@@ -119,33 +193,19 @@
       const results = await Promise.all(pageNums.map(fetchOnePage));
       const seen = new Set(games.map(g => g.id));
       let added = 0;
-      let anyShort = false;
-
-      results.forEach(data => {
-        if (data.length < 50) anyShort = true;
-        data.forEach(item => {
-          const id = String(item.id || item.url || '').trim();
-          if (!id || BLOCKED_IDS.has(id) || seen.has(id)) return;
-          const g = {
-            id,
-            title: String(item.title || 'Untitled Game'),
-            category: String(item.category || 'Arcade').trim() || 'Arcade',
-            description: String(item.description || ''),
-            instructions: String(item.instructions || 'Use mouse, keyboard, or touch controls to play.'),
-            tags: String(item.tags || ''),
-            url: safeHttps(item.url),
-            thumb: safeHttps(item.thumb)
-          };
-          if (g.url && g.thumb && matchesCategory(g)) {
-            seen.add(id);
-            games.push(g);
+      results.forEach(arr => {
+        if (arr.length < 50) hasMore = false;
+        arr.forEach(raw => {
+          const item = normalizeItem(raw);
+          if (item && !seen.has(item.id) && matchesFilter(item)) {
+            seen.add(item.id);
+            games.push(item);
             added++;
           }
         });
       });
-
       currentPage = startPage + count - 1;
-      if (anyShort && added === 0) hasMore = false;
+      if (added === 0 && results.every(a => a.length < 50)) hasMore = false;
       checkUrlGame();
     } catch (err) {
       loadError = (err && err.message) ? err.message : 'Network error loading game feed.';
@@ -157,14 +217,18 @@
 
   function findGameById(id) {
     const key = String(id || '');
-    return games.find(x => x.id === key) || readStore(STORAGE_RECENT).find(x => String(x.id) === key) || null;
+    return games.find(x => x.id === key)
+      || getFavItems().find(x => String(x.id) === key)
+      || readStore(STORAGE_RECENT).find(x => String(x.id) === key)
+      || null;
   }
 
   function checkUrlGame() {
     const params = new URLSearchParams(location.search);
     const gid = params.get('game');
-    if (gid && findGameById(gid)) {
-      activeId = gid;
+    if (gid) {
+      const found = findGameById(gid);
+      if (found) activeId = found.id;
     }
   }
 
@@ -199,24 +263,34 @@
     render();
   });
 
-  function navPillsHtml() {
+  function navPillsHtml(favCount) {
     return `<nav class="pills" aria-label="Game categories">
-      ${NAV_LINKS.map(l => `<a href="${l.href}" class="pill ${l.key === targetCat ? 'active' : ''}" ${l.key === targetCat ? 'aria-current="page"' : ''}>${l.label}</a>`).join('')}
+      <button type="button" id="favTabBtn" class="pill pill-fav ${viewFavsOnly ? 'active' : ''}" aria-pressed="${viewFavsOnly}">
+        ♥ Favorites <span class="pill-count">${favCount}</span>
+      </button>
+      ${NAV_LINKS.map(l => `<a href="${l.href}" class="pill ${!viewFavsOnly && l.key === targetCat ? 'active' : ''}" ${!viewFavsOnly && l.key === targetCat ? 'aria-current="page"' : ''}>${l.label}</a>`).join('')}
     </nav>`;
   }
 
-  function cardHtml(g, favs) {
-    return `<button type="button" class="game-card" data-play="${esc(g.id)}" aria-label="Play ${esc(g.title)}">
-      <div class="thumb-box">
-        <img src="${esc(g.thumb)}" alt="${esc(g.title)}" loading="lazy" referrerpolicy="no-referrer" />
-        <span class="badge-free">FREE</span>
-        ${favs.has(g.id) ? '<span class="fav-dot" aria-hidden="true">★</span>' : ''}
-      </div>
-      <div class="card-body">
-        <span class="card-title">${esc(g.title)}</span>
-        <span class="card-cat">${esc(g.category)}</span>
-      </div>
-    </button>`;
+  function cardHtml(g, favSet) {
+    const isFav = favSet.has(String(g.id));
+    return `<div class="game-card-wrap">
+      <button type="button" class="game-card" data-play="${esc(g.id)}" aria-label="Play ${esc(g.title)}">
+        <div class="thumb-box">
+          <img src="${esc(g.thumb)}" alt="${esc(g.title)}" loading="lazy" referrerpolicy="no-referrer" />
+          <div class="play-overlay" aria-hidden="true">
+            <span class="play-circle">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+            </span>
+          </div>
+          <span class="card-cat-chip">${esc(g.category)}</span>
+        </div>
+        <div class="card-body">
+          <span class="card-title">${esc(g.title)}</span>
+        </div>
+      </button>
+      <button type="button" class="card-fav-btn ${isFav ? 'is-fav' : ''}" data-fav="${esc(g.id)}" aria-label="${isFav ? 'Remove' : 'Save'} ${esc(g.title)} ${isFav ? 'from' : 'to'} Favorites" aria-pressed="${isFav}">${isFav ? '♥' : '♡'}</button>
+    </div>`;
   }
 
   function skeletonHtml(count = 10) {
@@ -227,38 +301,115 @@
       </div>`).join('')}</div>`;
   }
 
-  function renderList() {
-    const favs = getFavs();
-    const q = query.trim().toLowerCase();
-    const list = games.filter(g => !q || g.title.toLowerCase().includes(q) || g.category.toLowerCase().includes(q) || g.tags.toLowerCase().includes(q));
-    const recent = isHome && !q ? readStore(STORAGE_RECENT).filter(r => safeHttps(r.url) && safeHttps(r.thumb)) : [];
+  function heroBentoHtml(favSet) {
+    if (!isHome || query.trim() || viewFavsOnly || games.length < 4) return '';
+    const lead = games[0];
+    const side = games.slice(1, 4);
+    const isFav = favSet.has(String(lead.id));
+    return `<section class="hero-bento" aria-label="Featured games">
+      <div class="hero-main">
+        <img class="hero-bg" src="${esc(lead.thumb)}" alt="${esc(lead.title)}" referrerpolicy="no-referrer" />
+        <div class="hero-scrim" aria-hidden="true"></div>
+        <div class="hero-content">
+          <span class="hero-tag">Featured · ${esc(lead.category)}</span>
+          <h2 class="hero-title">${esc(lead.title)}</h2>
+          <p class="hero-desc">${esc(lead.description || 'Jump straight into this free HTML5 browser game with zero downloads or sign-ups.')}</p>
+          <div class="hero-actions">
+            <button type="button" class="btn btn-primary btn-lg" data-play="${esc(lead.id)}">▶ Play Now</button>
+            <button type="button" class="btn ${isFav ? 'btn-fav-active' : 'btn-ghost'} btn-lg" data-fav="${esc(lead.id)}">${isFav ? '♥ Saved' : '♡ Save Game'}</button>
+          </div>
+        </div>
+      </div>
+      <div class="hero-side">
+        ${side.map((g, i) => `<button type="button" class="hero-mini" data-play="${esc(g.id)}" aria-label="Play ${esc(g.title)}">
+          <img src="${esc(g.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" />
+          <div class="hero-mini-meta">
+            <span class="hero-mini-badge">${i === 0 ? '🔥 Trending' : i === 1 ? '⚡ Quick Pick' : '✨ New'}</span>
+            <span class="hero-mini-title">${esc(g.title)}</span>
+            <span class="hero-mini-cat">${esc(g.category)}</span>
+          </div>
+        </button>`).join('')}
+      </div>
+    </section>`;
+  }
 
-    let gridHtml = '';
-    if (loading && games.length === 0) {
-      gridHtml = skeletonHtml(isHome ? 15 : 10);
+  function rowSectionHtml(title, items, favSet, linkHref, linkLabel) {
+    if (!items.length) return '';
+    return `<section class="stack" style="gap:10px">
+      <div class="section-head">
+        <h2>${title}</h2>
+        ${linkHref ? `<a href="${linkHref}" class="section-link">${linkLabel || 'See all →'}</a>` : ''}
+      </div>
+      <div class="row-scroll">${items.map(g => cardHtml(g, favSet)).join('')}</div>
+    </section>`;
+  }
+
+  function renderList() {
+    const favItems = getFavItems();
+    const favSet = getFavIdSet();
+    const q = query.trim().toLowerCase();
+    const recent = !q && !viewFavsOnly ? readStore(STORAGE_RECENT).filter(r => r && safeHttps(r.url) && safeHttps(r.thumb)) : [];
+
+    let bodyHtml = '';
+    if (viewFavsOnly) {
+      const visibleFavs = favItems.filter(g => !q || g.title.toLowerCase().includes(q) || g.category.toLowerCase().includes(q));
+      bodyHtml = visibleFavs.length
+        ? `<section class="stack" style="gap:14px">
+            <div class="section-head">
+              <h2>♥ Your Favorites (${visibleFavs.length})</h2>
+              <button type="button" id="exitFavBtn" class="section-link" style="border:0;cursor:pointer">← Back to Browse</button>
+            </div>
+            <div class="grid">${visibleFavs.map(g => cardHtml(g, favSet)).join('')}</div>
+          </section>`
+        : `<div class="panel center-box">
+            <h2>No favorite games yet</h2>
+            <p class="lead">Tap the <strong>♡</strong> heart on any game card to save it here for instant access on this device.</p>
+            <button type="button" id="exitFavBtn" class="btn btn-primary btn-lg">Browse Games</button>
+          </div>`;
+    } else if (loading && games.length === 0) {
+      bodyHtml = skeletonHtml(isHome ? 15 : 10);
     } else if (loadError && games.length === 0) {
-      gridHtml = `<div class="panel center-box">
+      bodyHtml = `<div class="panel center-box">
         <h2>Couldn't load the live GameMonetize feed</h2>
         <p class="lead">${esc(loadError)} — Try reloading or disabling ad-blockers for this site.</p>
         <button type="button" id="retryBtn" class="btn btn-primary btn-lg">Retry Feed</button>
       </div>`;
-    } else if (list.length === 0) {
-      gridHtml = `<div class="panel center-box">
-        <p class="lead">No matching games found yet. Try another keyword or load more games below.</p>
-      </div>`;
     } else {
-      gridHtml = `<div class="grid">${list.map(g => cardHtml(g, favs)).join('')}</div>`;
+      const filtered = games.filter(g => !q || g.title.toLowerCase().includes(q) || g.category.toLowerCase().includes(q) || g.tags.toLowerCase().includes(q));
+
+      if (isHome && !q) {
+        const trendingRow = rowSectionHtml('🔥 Trending Now', games.slice(4, 16), favSet);
+        const favRow = favItems.length ? rowSectionHtml('♥ Your Favorites', favItems.slice(0, 12), favSet) : '';
+        const recentRow = recent.length ? rowSectionHtml('⏱ Continue Playing', recent, favSet) : '';
+
+        const catRows = Object.entries(CATEGORY_KEYWORDS).map(([cat, kws]) => {
+          const matched = games.filter(g => matchesCategory(g, cat, kws)).slice(0, 10);
+          return matched.length >= 3 ? rowSectionHtml(`${cat} Games`, matched, favSet, `${cat.toLowerCase()}.html`, `All ${cat} →`) : '';
+        }).join('');
+
+        bodyHtml = `
+          ${heroBentoHtml(favSet)}
+          ${recentRow}
+          ${favRow}
+          ${trendingRow}
+          ${catRows}
+          <section class="stack" style="gap:12px">
+            <div class="section-head"><h2>More Games to Explore</h2></div>
+            <div class="grid">${games.slice(16).map(g => cardHtml(g, favSet)).join('')}</div>
+          </section>
+        `;
+      } else {
+        bodyHtml = filtered.length
+          ? `${recent.length && !q ? rowSectionHtml('⏱ Continue Playing', recent.slice(0, 8), favSet) : ''}
+             <div class="grid">${filtered.map(g => cardHtml(g, favSet)).join('')}</div>`
+          : `<div class="panel center-box">
+              <p class="lead">No matching games found yet. Try another keyword or load more games below.</p>
+            </div>`;
+      }
     }
 
-    const moreBtn = hasMore && games.length > 0
+    const moreBtn = !viewFavsOnly && hasMore && games.length > 0
       ? `<div class="text-center"><button type="button" id="loadMoreBtn" class="btn btn-primary btn-lg" ${loading ? 'disabled' : ''}>${loading ? 'Loading more games...' : 'Load More Games'}</button></div>`
-      : '';
-
-    const recentSection = recent.length
-      ? `<section class="stack" style="gap:12px">
-          <div class="section-head"><h2>Recently Played</h2></div>
-          <div class="grid">${recent.map(g => cardHtml(g, favs)).join('')}</div>
-        </section>`
       : '';
 
     const seoSection = seoHeading
@@ -280,16 +431,12 @@
 
       ${!isHome ? `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span>${esc(targetCat)} Games</span></nav>` : ''}
 
-      <div class="stack" style="gap:12px">
-        <div>
-          <h1>${esc(pageTitle)}</h1>
-          <p class="lead">${games.length ? `${games.length} real HTML5 games ready — instant play, zero downloads, zero accounts.` : 'Loading live catalog from GameMonetize...'}</p>
-        </div>
-        ${navPillsHtml()}
+      <div class="stack" style="gap:10px">
+        ${!isHome ? `<div><h1>${esc(pageTitle)}</h1><p class="lead">${games.length ? `${games.length} real HTML5 games ready — tap ♥ on any card to save favorites.` : 'Loading live catalog from GameMonetize...'}</p></div>` : `<h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">${esc(pageTitle)}</h1>`}
+        ${navPillsHtml(favItems.length)}
       </div>
 
-      ${recentSection}
-      ${gridHtml}
+      ${bodyHtml}
       ${moreBtn}
       ${seoSection}
     </div>`;
@@ -298,14 +445,13 @@
   function renderPlayer() {
     const g = findGameById(activeId);
     if (!g) { activeId = null; return renderList(); }
-    const favs = getFavs();
-    const isFav = favs.has(g.id);
-    const related = games.filter(x => x.id !== g.id).slice(0, 6);
+    const isFav = getFavIdSet().has(String(g.id));
+    const related = games.filter(x => x.id !== g.id).slice(0, 7);
 
     return `<div class="stack">
       <div class="player-bar">
         <button type="button" id="backBtn" class="btn btn-ghost">← All ${esc(targetCat || 'Games')}</button>
-        <span class="status-ok">● Powered by GameMonetize</span>
+        <span class="status-ok">● Live on Vyshxplay</span>
       </div>
 
       <div class="player-grid">
@@ -316,11 +462,11 @@
 
           <div class="panel player-bar">
             <div>
-              <h1 style="font-size:20px">${esc(g.title)}</h1>
+              <h1 style="font-size:21px">${esc(g.title)}</h1>
               <p class="lead" style="margin:2px 0 0">${esc(g.category)}${g.tags ? ' · ' + esc(g.tags.split(',').slice(0, 3).join(', ')) : ''}</p>
             </div>
             <div class="player-actions">
-              <button type="button" id="favBtn" class="btn btn-ghost">${isFav ? '★ Saved' : '☆ Favorite'}</button>
+              <button type="button" id="favBtn" class="btn ${isFav ? 'btn-fav-active' : 'btn-ghost'}">${isFav ? '♥ Saved' : '♡ Favorite'}</button>
               <button type="button" id="shareBtn" class="btn btn-ghost">Share Link</button>
               <button type="button" id="reloadBtn" class="btn btn-ghost">Reload</button>
               <button type="button" id="fsBtn" class="btn btn-primary">Fullscreen</button>
@@ -355,15 +501,27 @@
     main.querySelectorAll('[data-play]').forEach(el => {
       el.addEventListener('click', () => openGame(el.dataset.play));
     });
+    main.querySelectorAll('[data-fav]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleFav(el.dataset.fav);
+      });
+    });
+
+    const favTab = document.getElementById('favTabBtn');
+    if (favTab) favTab.addEventListener('click', () => { viewFavsOnly = !viewFavsOnly; render(); });
+
+    const exitFav = document.getElementById('exitFavBtn');
+    if (exitFav) exitFav.addEventListener('click', () => { viewFavsOnly = false; render(); });
 
     const retry = document.getElementById('retryBtn');
-    if (retry) retry.addEventListener('click', () => loadPages(1, isHome ? 1 : 2));
+    if (retry) retry.addEventListener('click', () => loadPages(1, 2));
 
     const more = document.getElementById('loadMoreBtn');
-    if (more) more.addEventListener('click', () => loadPages(currentPage + 1, isHome ? 1 : 2));
+    if (more) more.addEventListener('click', () => loadPages(currentPage + 1, 2));
 
     const sm = document.getElementById('searchBoxM');
-    if (sm) sm.addEventListener('input', (e) => { query = e.target.value; render(); });
+    if (sm) sm.addEventListener('input', (e) => { query = e.target.value; viewFavsOnly = false; render(); });
 
     if (activeId) {
       const back = document.getElementById('backBtn');
@@ -398,6 +556,7 @@
   if (desktopSearch) {
     desktopSearch.addEventListener('input', (e) => {
       query = e.target.value;
+      viewFavsOnly = false;
       if (activeId) { activeId = null; const u = new URL(location.href); u.searchParams.delete('game'); history.replaceState({}, '', u.pathname + u.search); }
       render();
     });
@@ -415,6 +574,6 @@
   document.addEventListener('DOMContentLoaded', () => {
     checkUrlGame();
     render();
-    loadPages(1, isHome ? 1 : 2);
+    loadPages(1, 2);
   });
 })();

@@ -1,235 +1,57 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data:; connect-src 'self' https://gamemonetize.com; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' https: data:; connect-src 'self' https://gamemonetize.com; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
   <title>Free Online Racing & Drift Games — No Download | Vyshxplay</title>
   <meta name="description" content="Play free online racing, car drift, bike stunt, and highway driving games instantly on Vyshxplay. No downloads or accounts needed." />
   <link rel="canonical" href="https://vyshxplay.github.io/racing.html" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237c3aed'/%3E%3Cpath d='M20 26h24c4.4 0 8 3.6 8 8v5c0 3.3-2.7 6-6 6-2 0-3.8-1-4.9-2.6L38 38H26l-3.1 4.4A6 6 0 0 1 18 45c-3.3 0-6-2.7-6-6v-5c0-4.4 3.6-8 8-8z' fill='none' stroke='white' stroke-width='3.5' stroke-linejoin='round'/%3E%3Ccircle cx='22' cy='34' r='2' fill='white'/%3E%3Ccircle cx='42' cy='33' r='2' fill='white'/%3E%3Ccircle cx='46' cy='36' r='2' fill='white'/%3E%3C/svg%3E" />
   <meta property="og:title" content="Free Online Racing & Drift Games — No Download | Vyshxplay" />
   <meta property="og:description" content="Play free online racing, car drift, bike stunt, and highway driving games instantly on Vyshxplay. No downloads or accounts needed." />
   <meta property="og:url" content="https://vyshxplay.github.io/racing.html" />
   <meta property="og:type" content="website" />
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <style>
-    :root { --accent: #7c3aed; --accent-glow: rgba(124,58,237,0.38); --surface: #0b0b12; --surface-2: #14141f; --border: rgba(167,139,250,0.16); }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; background: #000; color: #f8fafc; font-family: 'Inter', system-ui, sans-serif; overflow-x: hidden; }
-    .surface { background: var(--surface); border: 1px solid var(--border); }
-    .surface-2 { background: var(--surface-2); border: 1px solid var(--border); }
-    .bg-accent { background-color: var(--accent); }
-    .card-hover { transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
-    .card-hover:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 14px 28px -10px var(--accent-glow); }
-    .ad-slot { background: linear-gradient(135deg, #0b0b14, #11111d); border: 1px dashed rgba(148,163,184,0.28); }
-    .scrollbar-hide::-webkit-scrollbar { display: none; }
-    .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
-    .shimmer { background: linear-gradient(90deg, #10101a 25%, #1a1a2a 50%, #10101a 75%); background-size: 200% 100%; animation: sh 1.2s infinite; }
-    @keyframes sh { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-  </style>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "CollectionPage", "name": "Free Online Racing & Drift Games \u2014 No Download | Vyshxplay", "url": "https://vyshxplay.github.io/racing.html", "description": "Play free online racing, car drift, bike stunt, and highway driving games instantly on Vyshxplay. No downloads or accounts needed."}</script>
 </head>
-<body class="min-h-screen flex flex-col">
-
-  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-black/95 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <a href="index.html" class="flex items-center gap-2.5 shrink-0">
-        <div class="w-9 h-9 rounded-xl bg-accent flex items-center justify-center" style="box-shadow:0 0 18px var(--accent-glow)">
-          <i data-lucide="gamepad-2" class="w-5 h-5 text-white"></i>
-        </div>
-        <div class="leading-tight">
-          <div class="font-black text-base tracking-tight text-white">Vyshxplay</div>
-          <div class="text-[10px] font-medium text-slate-400">Free Instant Arcade</div>
-        </div>
+<body data-title="Free Online Racing Games" data-cat="Racing" data-keywords="racing,race,car,drift,drive,driving,bike,moto,truck,speed,track,parking" data-seo-heading="About Our Free Racing Games" data-seo-text="Whether you love corner drifting, monster truck climbs, motorcycle stunts, or highway dodgers, our racing catalog delivers smooth HTML5 driving straight in your browser." data-faq-q="Can I play racing games on my phone?" data-faq-a="Yes. Most HTML5 racing and driving games on Vyshxplay support touch steering on Android and iPhone browsers.">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand" aria-label="Vyshxplay Home">
+        <span class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><circle cx="15" cy="13" r="1"/><circle cx="18" cy="11" r="1"/><rect width="20" height="12" x="2" y="6" rx="2"/></svg>
+        </span>
+        <span>
+          <span class="brand-title" style="display:block">Vyshxplay</span>
+          <span class="brand-sub" style="display:block">Free Instant Arcade</span>
+        </span>
       </a>
-      <div class="flex-1 max-w-md hidden sm:flex items-center relative">
-        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none"></i>
-        <input id="searchBox" type="text" placeholder="Search racing games..." class="w-full h-9 pl-10 pr-4 rounded-xl surface-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-violet-500" />
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="searchBox" class="search-input" type="search" placeholder="Search racing games..." aria-label="Search racing games..." />
       </div>
-      <a href="index.html" class="h-9 px-3.5 rounded-xl surface-2 hover:border-violet-500 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
-        <i data-lucide="grid" class="w-3.5 h-3.5"></i>All Games
-      </a>
+      <button type="button" id="randomPlayBtn" class="btn btn-primary">Surprise Me</button>
     </div>
   </header>
-
-  <main id="appMain" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6"></main>
-
-  <footer class="border-t border-slate-800/80 mt-10 py-6 bg-black">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-center text-center gap-3 text-xs text-slate-400">
-      <div><strong class="text-white">Vyshxplay</strong> — Free online racing games. No accounts or downloads.</div>
+  <main class="container" id="appMain"></main>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong style="color:#fff">Vyshxplay</strong> — Play free HTML5 &amp; 3D browser games instantly. No accounts or downloads.</div>
+      <nav class="footer-links" aria-label="Footer links">
+        <a href="index.html">All Games</a>
+        <a href="action.html">Action</a>
+        <a href="racing.html">Racing</a>
+        <a href="puzzle.html">Puzzle</a>
+        <a href="arcade.html">Arcade</a>
+        <a href="shooting.html">Shooting</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms &amp; Copyright</a>
+      </nav>
     </div>
   </footer>
-
-  <script>
-    if (location.hostname === 'vyshxplay.github.io' && window.top !== window.self) { try { window.top.location.replace(window.location.href); } catch (e) { document.documentElement.style.display = 'none'; } }
-    const FEED_BASE = 'https://gamemonetize.com/feed.php?format=0&num=50&page=';
-    const TARGET_CAT = 'Racing';
-    const KEYWORDS = ['racing', 'race', 'car', 'drift', 'drive', 'driving', 'bike', 'moto', 'truck', 'speed', 'track', 'parking'];
-    let games = [];
-    let currentPage = 0;
-    let loading = false;
-    let view = 'list';
-    let activeId = null;
-    let query = '';
-
-    function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-    function safeHttps(u) { try { const p = new URL(String(u || '').trim()); if (p.protocol !== 'https:' || p.username || p.password) return ''; if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.)/i.test(p.hostname)) return ''; return p.href; } catch (e) { return ''; } }
-
-    function matchesCategory(g) {
-      const hay = (g.category + ' ' + g.title + ' ' + g.tags).toLowerCase();
-      if (g.category.toLowerCase() === TARGET_CAT.toLowerCase()) return true;
-      return KEYWORDS.some(k => hay.includes(k));
-    }
-
-    async function fetchPages(startPage = 1, pagesToTry = 2) {
-      if (loading) return;
-      loading = true;
-      render();
-      try {
-        const seen = new Set(games.map(g => g.id));
-        for (let p = startPage; p < startPage + pagesToTry; p++) {
-          const res = await fetch(FEED_BASE + p, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' });
-          if (!res.ok) break;
-          const data = await res.json();
-          if (!Array.isArray(data) || !data.length) break;
-          data.forEach(item => {
-            const g = {
-              id: String(item.id || item.url || Math.random()),
-              title: String(item.title || 'Untitled Game'),
-              category: String(item.category || 'Arcade').trim() || 'Arcade',
-              description: String(item.description || ''),
-              instructions: String(item.instructions || 'Use mouse, keyboard, or touch controls.'),
-              tags: String(item.tags || ''),
-              url: safeHttps(item.url),
-              thumb: safeHttps(item.thumb)
-            };
-            if (g.url && g.thumb && !seen.has(g.id) && matchesCategory(g)) {
-              seen.add(g.id);
-              games.push(g);
-            }
-          });
-          currentPage = p;
-        }
-      } catch (e) {}
-      loading = false;
-      render();
-    }
-
-    function playGame(id) { activeId = id; view = 'player'; render(); window.scrollTo({top:0,behavior:'smooth'}); }
-    function goList() { view = 'list'; activeId = null; render(); window.scrollTo({top:0,behavior:'smooth'}); }
-
-    function renderList() {
-      const q = query.trim().toLowerCase();
-      const list = games.filter(g => !q || g.title.toLowerCase().includes(q) || g.tags.toLowerCase().includes(q));
-      const grid = loading && !games.length
-        ? `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">${Array.from({length:10}).map(()=>`<div class="rounded-2xl surface overflow-hidden"><div class="aspect-[4/3] shimmer"></div><div class="p-3"><div class="h-3.5 rounded shimmer w-3/4"></div></div></div>`).join('')}</div>`
-        : `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">${list.length ? list.map(g => `
-            <article data-play="${esc(g.id)}" class="rounded-2xl surface overflow-hidden card-hover cursor-pointer flex flex-col">
-              <div class="relative aspect-[4/3] bg-slate-900 overflow-hidden">
-                <img src="${esc(g.thumb)}" alt="${esc(g.title)}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
-                <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-500/25 text-emerald-100 border border-emerald-400/30">FREE</span>
-              </div>
-              <div class="p-3"><h2 class="text-xs sm:text-sm font-bold text-white truncate">${esc(g.title)}</h2><p class="text-[11px] text-slate-400 truncate">${esc(g.category)}</p></div>
-            </article>`).join('') : `<div class="col-span-full surface rounded-2xl p-8 text-center text-slate-400 text-sm">No matching games found yet. Try loading more games below!</div>`}</div>`;
-
-      return `
-        <div class="space-y-6">
-
-          <nav class="text-xs text-slate-400 flex items-center gap-1.5">
-            <a href="index.html" class="hover:text-white">Home</a><span>/</span><span class="text-white font-semibold">Racing Games</span>
-          </nav>
-
-          <div class="space-y-3">
-            <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Free Online Racing Games</h1>
-            <p class="text-sm text-slate-400 max-w-2xl">Hit the gas in free browser racing, car drift, bike stunt, and highway driving games. Instant load on mobile and desktop with zero installs.</p>
-            <div class="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-1">
-              <a href="index.html" class="px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition bg-[#14141f] text-slate-300 hover:text-white border border-violet-400/15">All Games</a>
-              <a href="action.html" class="px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition bg-[#14141f] text-slate-300 hover:text-white border border-violet-400/15">Action</a>
-              <a href="racing.html" class="px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition bg-violet-600 text-white">Racing</a>
-              <a href="puzzle.html" class="px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition bg-[#14141f] text-slate-300 hover:text-white border border-violet-400/15">Puzzle</a>
-              <a href="arcade.html" class="px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition bg-[#14141f] text-slate-300 hover:text-white border border-violet-400/15">Arcade</a>
-              <a href="shooting.html" class="px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition bg-[#14141f] text-slate-300 hover:text-white border border-violet-400/15">Shooting</a>
-            </div>
-          </div>
-
-          ${grid}
-
-          <div class="text-center">
-            <button id="loadMoreBtn" class="px-6 py-3 rounded-xl bg-accent hover:bg-violet-700 text-white text-xs font-extrabold transition" ${loading ? 'disabled' : ''}>${loading ? 'Loading more...' : 'Load More Racing Games'}</button>
-          </div>
-
-          <section class="rounded-2xl surface p-6 space-y-3">
-            <h2 class="text-lg font-extrabold text-white">About Our Free Racing Games</h2>
-            <p class="text-sm text-slate-300 leading-relaxed">Whether you love tight corner drifting, monster truck climbs, motorcycle stunts, or endless highway dodgers, our racing catalog delivers smooth HTML5 driving straight in your browser. Beat your best times, test new rides, and go fullscreen with one click.</p>
-            <div class="pt-3 border-t border-slate-800/80">
-              <h3 class="text-sm font-bold text-white">Can I play racing games on my phone?</h3>
-              <p class="text-xs text-slate-400 mt-1">Yes! Most HTML5 racing and driving games on Vyshxplay support touch steering and work smoothly on Android and iPhone browsers.</p>
-            </div>
-            <div class="pt-3 flex flex-wrap gap-2">
-              <a href="action.html" class="px-3.5 py-2 rounded-xl surface-2 text-xs font-bold text-slate-200 hover:border-violet-500 transition">Action Games →</a>
-          <a href="puzzle.html" class="px-3.5 py-2 rounded-xl surface-2 text-xs font-bold text-slate-200 hover:border-violet-500 transition">Puzzle Games →</a>
-          <a href="arcade.html" class="px-3.5 py-2 rounded-xl surface-2 text-xs font-bold text-slate-200 hover:border-violet-500 transition">Arcade Games →</a>
-          <a href="shooting.html" class="px-3.5 py-2 rounded-xl surface-2 text-xs font-bold text-slate-200 hover:border-violet-500 transition">Shooting Games →</a>
-            </div>
-          </section>
-        </div>`;
-    }
-
-    function renderPlayer() {
-      const g = games.find(x => x.id === activeId) || games[0];
-      if (!g) return renderList();
-      const related = games.filter(x => x.id !== g.id).slice(0, 6);
-      return `
-        <div class="space-y-5">
-          <button id="backBtn" class="text-sm font-semibold text-slate-300 hover:text-white flex items-center gap-1.5">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i>Back to Racing Games
-          </button>
-          <div class="grid grid-cols-1 lg:grid-cols-4 gap-5">
-            <div class="lg:col-span-3 space-y-4">
-              <div id="stageBox" class="w-full aspect-[16/10] sm:aspect-[16/9] min-h-[400px] rounded-2xl overflow-hidden surface bg-black">
-                <iframe id="gameFrame" src="${esc(g.url)}" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; autoplay" allowfullscreen scrolling="no" class="w-full h-full border-0 bg-black"></iframe>
-              </div>
-              <div class="rounded-2xl surface p-4 flex flex-wrap items-center justify-between gap-3">
-                <div><h1 class="text-xl font-black text-white">${esc(g.title)}</h1><p class="text-xs text-slate-400">${esc(g.category)}</p></div>
-                <div class="flex gap-2">
-                  <button id="reloadBtn" class="px-3 py-2 rounded-xl surface-2 text-xs font-bold text-slate-200">Reload</button>
-                  <button id="fsBtn" class="px-3 py-2 rounded-xl bg-accent text-xs font-bold text-white">Fullscreen</button>
-                </div>
-              </div>
-              <div class="rounded-2xl surface p-4 text-sm text-slate-300 space-y-1">
-                ${g.description ? `<p>${esc(g.description)}</p>` : ''}
-                <p class="text-xs text-slate-400"><strong class="text-slate-200">Controls:</strong> ${esc(g.instructions)}</p>
-              </div>
-            </div>
-            <aside class="space-y-4">
-              <div class="rounded-2xl surface p-4 space-y-2.5">
-                <h3 class="font-extrabold text-sm text-white">More Racing Games</h3>
-                ${related.map(r => `<button data-play="${esc(r.id)}" class="w-full flex items-center gap-3 p-1.5 rounded-xl hover:bg-slate-800/70 text-left"><img src="${esc(r.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" class="w-16 h-12 rounded-lg object-cover shrink-0 bg-slate-900"/><div class="min-w-0 text-xs font-bold text-white truncate">${esc(r.title)}</div></button>`).join('')}
-              </div>
-            </aside>
-          </div>
-        </div>`;
-    }
-
-    function render() {
-      document.getElementById('appMain').innerHTML = view === 'player' ? renderPlayer() : renderList();
-      document.querySelectorAll('[data-play]').forEach(el => el.onclick = () => playGame(el.dataset.play));
-      const more = document.getElementById('loadMoreBtn');
-      if (more) more.onclick = () => fetchPages(currentPage + 1, 2);
-      if (view === 'player') {
-        document.getElementById('backBtn').onclick = goList;
-        document.getElementById('reloadBtn').onclick = () => { const f = document.getElementById('gameFrame'); f.src = f.src; };
-        document.getElementById('fsBtn').onclick = () => { const b = document.getElementById('stageBox'); if (b.requestFullscreen) b.requestFullscreen().catch(()=>{}); };
-      }
-      if (window.lucide) lucide.createIcons();
-    }
-
-    document.getElementById('searchBox').oninput = e => { query = e.target.value; if (view !== 'list') view = 'list'; render(); };
-    window.addEventListener('DOMContentLoaded', () => { render(); fetchPages(1, 2); });
-  </script>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <script src="app.js" defer></script>
 </body>
 </html>

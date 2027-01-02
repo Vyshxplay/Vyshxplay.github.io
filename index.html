@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data:; connect-src 'self' https://gamemonetize.com; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests" />
   <title>Vyshxplay — Play Free Online HTML5 Games</title>
   <meta name="description" content="Play free studio-quality HTML5 and 3D browser games instantly on Vyshxplay. No downloads, no accounts, works on mobile and PC." />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -55,15 +57,15 @@
   <main id="appMain" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6"></main>
 
   <footer class="border-t border-slate-800/80 mt-10 py-6 bg-black">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-center text-center gap-3 text-xs text-slate-400">
       <div><strong class="text-white">Vyshxplay</strong> — Play free HTML5 &amp; 3D browser games instantly. No accounts or downloads.</div>
-      <div class="text-slate-500">Sponsor &amp; Ad Inquiries: advertise@vyshxplay.com</div>
     </div>
   </footer>
 
   <div id="toast" class="hidden fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-[#141422] border border-violet-500/50 text-xs font-semibold text-white shadow-2xl"></div>
 
   <script>
+    if (location.hostname === 'vyshxplay.github.io' && window.top !== window.self) { try { window.top.location.replace(window.location.href); } catch (e) { document.documentElement.style.display = 'none'; } }
     const FEED_BASE = 'https://gamemonetize.com/feed.php?format=0&num=50&page=';
 
     let games = [];
@@ -77,16 +79,10 @@
     let hasMore = true;
 
     function esc(s) {
-      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
     }
 
-    function safeHttps(u) {
-      const s = String(u || '').trim();
-      try {
-        const parsed = new URL(s);
-        return parsed.protocol === 'https:' ? parsed.href : '';
-      } catch (e) { return ''; }
-    }
+    function safeHttps(u) { try { const p = new URL(String(u || '').trim()); if (p.protocol !== 'https:' || p.username || p.password) return ''; if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.)/i.test(p.hostname)) return ''; return p.href; } catch (e) { return ''; } }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -102,7 +98,7 @@
       loadError = '';
       render();
       try {
-        const res = await fetch(FEED_BASE + page);
+        const res = await fetch(FEED_BASE + page, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' });
         if (!res.ok) throw new Error('Feed returned HTTP ' + res.status);
         const data = await res.json();
         if (!Array.isArray(data) || data.length === 0) {
@@ -191,7 +187,7 @@
             ${list.length ? list.map(g => `
               <article data-play="${esc(g.id)}" class="rounded-2xl surface overflow-hidden card-hover cursor-pointer flex flex-col">
                 <div class="relative aspect-[4/3] bg-slate-900 overflow-hidden">
-                  <img src="${esc(g.thumb)}" alt="${esc(g.title)}" loading="lazy" class="w-full h-full object-cover" />
+                  <img src="${esc(g.thumb)}" alt="${esc(g.title)}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
                   <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-500/25 text-emerald-100 border border-emerald-400/30 backdrop-blur-sm">FREE</span>
                 </div>
                 <div class="p-3 flex-1 flex flex-col justify-between gap-1">
@@ -212,14 +208,6 @@
 
       return `
         <div class="space-y-6">
-          <!-- TOP LEADERBOARD AD SLOT -->
-          <div class="ad-slot rounded-2xl px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-            <div>
-              <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold tracking-wider">ADVERTISEMENT</span>
-              <p class="text-xs text-slate-300 mt-1">Top Banner Slot (728×90) — Ready for Google AdSense or direct brand sponsors.</p>
-            </div>
-            <span class="text-[11px] font-semibold text-violet-400 shrink-0">Sponsor This Slot</span>
-          </div>
 
           <!-- MOBILE SEARCH -->
           <div class="sm:hidden relative flex items-center">
@@ -241,16 +229,6 @@
           </div>
 
           ${contentHtml}
-
-          <!-- IN-FEED PROMO BANNER -->
-          <div class="ad-slot rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div class="space-y-1 text-center sm:text-left">
-              <span class="px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/30 text-[10px] font-bold">PROMOTION SLOT</span>
-              <h3 class="text-base font-extrabold text-white">Promote your brand, app, or game on Vyshxplay</h3>
-              <p class="text-xs text-slate-400">High-visibility homepage &amp; in-game sidebar placements built for clicks.</p>
-            </div>
-            <button id="promoCopyBtn" class="px-4 py-2.5 rounded-xl bg-accent hover:bg-violet-700 text-white text-xs font-bold shrink-0">Copy Sponsor Email</button>
-          </div>
         </div>
       `;
     }
@@ -272,7 +250,7 @@
           <div class="grid grid-cols-1 lg:grid-cols-4 gap-5">
             <div class="lg:col-span-3 space-y-4">
               <div id="stageBox" class="w-full aspect-[16/10] sm:aspect-[16/9] min-h-[400px] rounded-2xl overflow-hidden surface bg-black">
-                <iframe id="gameFrame" src="${esc(g.url)}" allow="fullscreen; autoplay" allowfullscreen scrolling="no" class="w-full h-full border-0 bg-black"></iframe>
+                <iframe id="gameFrame" src="${esc(g.url)}" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; autoplay" allowfullscreen scrolling="no" class="w-full h-full border-0 bg-black"></iframe>
               </div>
 
               <div class="rounded-2xl surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -294,23 +272,14 @@
                 ${g.description ? `<p>${esc(g.description)}</p>` : ''}
                 <p class="text-xs text-slate-400"><strong class="text-slate-200">How to play:</strong> ${esc(g.instructions)}</p>
               </div>
-
-              <div class="ad-slot rounded-2xl p-4 text-center">
-                <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold">ADVERTISEMENT</span>
-                <p class="text-xs text-slate-400 mt-1.5">Below-Player Banner Slot (728×90) — Ready for AdSense snippet.</p>
-              </div>
             </div>
 
             <aside class="space-y-4">
-              <div class="ad-slot rounded-2xl p-5 min-h-[250px] flex flex-col items-center justify-center text-center gap-2">
-                <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-bold">AD SLOT • 300×250</span>
-                <p class="text-xs text-slate-300">Sidebar Display Ad / Direct Sponsor</p>
-              </div>
               <div class="rounded-2xl surface p-4 space-y-2.5">
                 <h3 class="font-extrabold text-sm text-white">Play Next</h3>
                 ${related.map(r => `
                   <button data-play="${esc(r.id)}" class="w-full flex items-center gap-3 p-1.5 rounded-xl hover:bg-slate-800/70 text-left transition">
-                    <img src="${esc(r.thumb)}" alt="" loading="lazy" class="w-16 h-12 rounded-lg object-cover shrink-0 bg-slate-900" />
+                    <img src="${esc(r.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" class="w-16 h-12 rounded-lg object-cover shrink-0 bg-slate-900" />
                     <div class="min-w-0">
                       <div class="text-xs font-bold text-white truncate">${esc(r.title)}</div>
                       <div class="text-[11px] text-slate-400 truncate">${esc(r.category)}</div>
@@ -337,12 +306,6 @@
       if (more) more.onclick = () => loadGames(currentPage + 1);
       const sm = document.getElementById('searchBoxM');
       if (sm) sm.oninput = e => { query = e.target.value; render(); };
-      const pc = document.getElementById('promoCopyBtn');
-      if (pc) pc.onclick = () => {
-        const em = 'advertise@vyshxplay.com';
-        if (navigator.clipboard) navigator.clipboard.writeText(em).catch(() => {});
-        showToast('Copied: ' + em);
-      };
 
       if (view === 'player') {
         const frame = document.getElementById('gameFrame');
